@@ -1,44 +1,44 @@
-# SPDX-License-Identifier: MIT
-"""The Daily Solana Research Formula.
+"""Daily Solana research formula: writes the formula to /output/entry.txt.
 
-Writes the formula as a single deterministic text to /output/entry.txt.
-No network, no clock, no randomness: the same bytes on every run.
+Deterministic: fixed text, no dates generated at runtime, no randomness.
 """
 
 import os
 
 ENTRY = (
-    "SOL DAILY RESEARCH FORMULA \u2014 run 07:00 UTC. "
-    "1 PULL: CoinGecko price+24h vol, Helius RPC TPS/tx count, "
-    "Solscan whale flows, Santiment social volume, Dune DEX volume. "
-    "2 SCORE: price vs 7d/30d MA; vol vs 30d median; TPS vs 7d avg. "
-    "3 TRIGGER: alert only if 2 of 3 fire (|move|>5%, vol>2x median, "
-    "TPS \u00b120%) AND on-chain confirms. "
-    "4 ALERT: Telegram bot, 1 msg/signal, 30-min cooldown, "
-    "18:00 UTC digest. "
-    "5 FAIL-SAFE: retry 3x backoff, cache last good data, skip+log gaps, "
-    "page on 2 missed runs. "
-    "EXAMPLE 8 Dec 2026: SOL $59.16, -3.5% 24h, -18.4% 7d, vol $4.2B "
-    "\u2014 2 signals, watch only, no buy alert."
+    "SOL DAILY RESEARCH, 07:00 UTC, cron+Python: "
+    "1 PULL CoinGecko price+vol, Helius txns+new tokens, Birdeye DEX flows, "
+    "Dune active wallets. "
+    "2 SCORE (0-6): |24h move|>3%=2, vol>$4B=1, DEX inflow>$50M=2, "
+    "wallets +10% 7d=1. "
+    "3 TRIGGER: score>=4 AND 2 of move/vol/inflow firing. "
+    "4 ALERT: Telegram desk channel once per trigger, dedup key, 6h cooldown; "
+    "LLM writes 3-line brief. "
+    "5 FAIL-SAFE: source down=retry 3x/60s then page loudly, cache last good, "
+    "never silent; 1 run/day, <$0.10. "
+    "EX Dec 8: SOL $59.16, -3.5% 24h, -18.4% 7d, vol $4.2B -> "
+    "move 2 + vol 1 = score 3, no trigger, watch."
 )
 
 
-def main() -> None:
-    text = ENTRY
-    assert 1 <= len(text) <= 600, f"entry length {len(text)} out of 1..600"
-    assert text.strip(), "entry must not be only whitespace"
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
-        f.write(text)
-    verify_written(text)
+def verify_written(path):
+    """Read the entry back and confirm it is exactly what was intended."""
+    with open(path, "r", encoding="utf-8", newline="\n") as f:
+        text = f.read()
+    if text != ENTRY:
+        raise SystemExit("entry mismatch: written text differs from ENTRY")
+    if not 1 <= len(text) <= 600:
+        raise SystemExit("entry length %d outside the 1-600 gate" % len(text))
+    return len(text)
 
 
-def verify_written(expected: str) -> None:
-    """Read the file back and confirm it holds exactly the intended text."""
-    with open("/output/entry.txt", "r", encoding="utf-8") as f:
-        actual = f.read()
-    assert actual == expected, "entry.txt does not match the intended text"
-    assert 1 <= len(actual) <= 600, "entry length out of 1..600 after write"
+def main():
+    out_dir = "/output"
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(ENTRY)
+    verify_written(path)
 
 
 if __name__ == "__main__":
